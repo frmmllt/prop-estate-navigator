@@ -1,6 +1,7 @@
 
 import React, { useRef, useEffect, useState } from "react";
 import mapboxgl from "mapbox-gl";
+import DOMPurify from "dompurify";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { mockProperties } from "@/data/mockProperties";
 import { Property } from "@/types/property";
@@ -62,7 +63,9 @@ const PropertiesMap: React.FC = () => {
       )
         return;
 
-      const popup = new mapboxgl.Popup({ offset: 16 }).setHTML(
+      // Les données du bien peuvent provenir d'un import externe : on assainit
+      // le HTML injecté dans la popup pour éviter toute injection (XSS).
+      const popupHtml = DOMPurify.sanitize(
         `<div>
           <strong>${prop.reference}</strong>
           <br />
@@ -71,6 +74,7 @@ const PropertiesMap: React.FC = () => {
           <a href="/properties/${prop.id}" class="text-indigo-600 hover:underline" target="_blank">Voir la fiche</a>
         </div>`
       );
+      const popup = new mapboxgl.Popup({ offset: 16 }).setHTML(popupHtml);
 
       const el = document.createElement("div");
       el.className =
