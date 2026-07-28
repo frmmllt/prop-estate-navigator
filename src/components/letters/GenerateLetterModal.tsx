@@ -7,6 +7,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@
 import { templateVariables, defaultTemplate } from "@/hooks/useTemplateEditor";
 import { LetterTemplate, mockTemplates } from "@/types/templates";
 import html2pdf from "html2pdf.js";
+import DOMPurify from "dompurify";
 import { useAuth } from "@/contexts/AuthContext";
 import { logUserAction } from "@/utils/userLogger";
 import { logLetterGeneration } from "@/utils/letterHistory"; // <== NEW
@@ -36,10 +37,14 @@ const fillTemplateVariables = (template: string, property: any) => {
         value = property.address?.postalCode || variable.example;
         break;
       case "{{prix_bien}}":
-        value = property.financials?.price?.toLocaleString() + " €" || variable.example;
+        value = property.financials?.price != null
+          ? `${property.financials.price.toLocaleString()} €`
+          : variable.example;
         break;
       case "{{surface_bien}}":
-        value = property.features?.surface + " m²" || variable.example;
+        value = property.features?.surface != null
+          ? `${property.features.surface} m²`
+          : variable.example;
         break;
       // Pour démo, date du jour
       case "{{date_courrier}}":
@@ -122,7 +127,7 @@ const GenerateLetterModal: React.FC<GenerateLetterModalProps> = ({ open, onClose
     }
 
     if (pdfPreviewRef.current) {
-      pdfPreviewRef.current.innerHTML = content;
+      pdfPreviewRef.current.innerHTML = DOMPurify.sanitize(content);
       await html2pdf().from(pdfPreviewRef.current).set({
         margin: 10,
         filename: "courrier.pdf",

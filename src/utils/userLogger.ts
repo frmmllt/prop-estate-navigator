@@ -10,6 +10,20 @@ export interface UserLogEntry {
 
 const LOG_STORAGE_KEY = "userActionLogs";
 
+// Garde-fou : évite une croissance illimitée du localStorage.
+const MAX_LOG_ENTRIES = 500;
+
+function safeParseLogs(raw: string | null): UserLogEntry[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    // Données corrompues : on repart d'une liste vide plutôt que de crasher.
+    return [];
+  }
+}
+
 export function logUserAction(
   userEmail: string,
   action: UserActionType,
@@ -21,16 +35,16 @@ export function logUserAction(
     action,
     details,
   };
-  const logsRaw = localStorage.getItem(LOG_STORAGE_KEY);
-  const logs: UserLogEntry[] = logsRaw ? JSON.parse(logsRaw) : [];
+  const logs = safeParseLogs(localStorage.getItem(LOG_STORAGE_KEY));
   logs.push(entry);
-  localStorage.setItem(LOG_STORAGE_KEY, JSON.stringify(logs));
+  // On ne conserve que les entrées les plus récentes.
+  const trimmed = logs.slice(-MAX_LOG_ENTRIES);
+  localStorage.setItem(LOG_STORAGE_KEY, JSON.stringify(trimmed));
 }
 
 // API to fetch all logs (for future migration)
 export function getUserLogs(): UserLogEntry[] {
-  const logsRaw = localStorage.getItem(LOG_STORAGE_KEY);
-  return logsRaw ? JSON.parse(logsRaw) : [];
+  return safeParseLogs(localStorage.getItem(LOG_STORAGE_KEY));
 }
 
 export function clearUserLogs() {

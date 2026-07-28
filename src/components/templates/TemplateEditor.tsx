@@ -9,6 +9,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Save, Eye, Download } from "lucide-react";
+import DOMPurify from "dompurify";
 
 interface TemplateEditorProps {
   htmlContent: string;
@@ -50,7 +51,7 @@ const TemplateEditor: React.FC<TemplateEditorProps> = ({
         
         <TabsContent value="preview" className="border rounded-lg p-4 min-h-[600px] overflow-auto">
           <div className="bg-white p-6 border shadow-sm rounded">
-            <div dangerouslySetInnerHTML={{ __html: previewContent() }} />
+            <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(previewContent()) }} />
           </div>
         </TabsContent>
       </Tabs>

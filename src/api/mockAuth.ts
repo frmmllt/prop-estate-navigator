@@ -52,12 +52,15 @@ export async function mockLogin(email: string, password: string) {
   if (!isPasswordValid) return { success: false, error: "Invalid credentials" };
   
   // Simulate issuing a token (this is only a simple fake, not real JWT)
+  const now = Date.now();
+  const EXPIRES_IN_MS = 8 * 60 * 60 * 1000; // 8 heures
   const fakeToken = btoa(
     JSON.stringify({
       email: foundUser.email,
       role: foundUser.role,
       name: foundUser.name,
-      iat: Date.now(),
+      iat: now,
+      exp: now + EXPIRES_IN_MS,
     })
   );
 
@@ -80,8 +83,10 @@ export function mockValidateToken(token: string) {
     // This is ONLY for mock/demo purposes! Not real verification.
     const raw = atob(token);
     const payload = JSON.parse(raw);
-    if (payload && payload.email) return payload;
-    return null;
+    if (!payload || !payload.email) return null;
+    // Rejette les tokens expirés (défense minimale ; à valider côté serveur en prod).
+    if (payload.exp && Date.now() > payload.exp) return null;
+    return payload;
   } catch {
     return null;
   }

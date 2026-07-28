@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/use-toast";
 import { Lock, LogIn, ShieldOff } from "lucide-react";
-import { useApiLogin } from "@/hooks/useApiAuth";
+import { useAuth } from "@/contexts/AuthContext";
 import { z } from "zod";
 
 // Validation schema
@@ -24,7 +24,7 @@ const LoginPage: React.FC = () => {
   const [password, setPassword] = useState("");
   const [inputError, setInputError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const loginMutation = useApiLogin();
+  const { login } = useAuth();
 
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -43,17 +43,25 @@ const LoginPage: React.FC = () => {
 
     setIsLoading(true);
     try {
-      await loginMutation.mutateAsync({ email: safeEmail, password });
-      toast({
-        title: "Connexion réussie",
-        description: "Bienvenue sur PropEstateNavigator",
-      });
-      navigate("/");
+      const success = await login(safeEmail, password);
+      if (success) {
+        toast({
+          title: "Connexion réussie",
+          description: "Bienvenue sur PropEstateNavigator",
+        });
+        navigate("/");
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Erreur",
+          description: "Identifiants invalides.",
+        });
+      }
     } catch (error: any) {
       toast({
         variant: "destructive",
         title: "Erreur",
-        description: error?.response?.data?.message || "Une erreur est survenue lors de la connexion.",
+        description: "Une erreur est survenue lors de la connexion.",
       });
     } finally {
       setIsLoading(false);
